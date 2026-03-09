@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.token.email == "mohcenneddam@gmail.com" ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.username is string && data.username.size() > 0 && data.username.size() < 50 &&
+             data.role in ['admin', 'member'] &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             (!('firstName' in data) || (data.firstName is string && data.firstName.size() < 50)) &&
+             (!('lastName' in data) || (data.lastName is string && data.lastName.size() < 50)) &&
+             (!('group' in data) || (data.group in ['خليل 21', 'خليل 29', 'فرقة البحث والوقاية']));
+    }
+
+    function isValidWeeklyRest(data) {
+      return data.employeeId is string &&
+             data.weekStart is string &&
+             data.restDay in ['Friday', 'Saturday'];
+    }
+
+    function isValidNotification(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() < 100 &&
+             data.message is string && data.message.size() > 0 && data.message.size() < 1000 &&
+             data.targetType in ['all', 'group', 'individual'] &&
+             (!('readBy' in data) || data.readBy is list);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin() || resource.data.status == 'approved');
+      allow list: if isAuthenticated();
+      allow create: if isAuthenticated() && 
+                    isValidUser(request.resource.data) && 
+                    (isOwner(userId) && request.resource.data.role == 'member' && request.resource.data.status == 'pending' || isAdmin());
+      allow update: if isAuthenticated() && 
+                    isValidUser(request.resource.data) && 
+                    (isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role && request.resource.data.status == resource.data.status));
+    }
+
+    match /weekly_rest/{restId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidWeeklyRest(request.resource.data);
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() && isValidNotification(request.resource.data);
+      allow update: if isAuthenticated() && (
+        isAdmin() || 
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']) && 
+         request.auth.uid in request.resource.data.readBy)
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /notification_reads/{readId} {
+      allow read: if isAuthenticated() && (isAdmin() || request.resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated() && (isAdmin() || resource.data.employeeId == request.auth.uid);
+      allow create: if isAdmin();
+      allow update: if isAuthenticated() && (isAdmin() || (resource.data.employeeId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'completedAt'])));
+    }
+
+    match /activity_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+    }
+
+    match /pre_generated_accounts/{accId} {
+      allow read: if isAuthenticated() || (request.query.limit <= 1);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isAuthenticated() && 
+        resource.data.status == 'unused' && 
+        request.resource.data.status == 'used' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'claimedAt'])
+      );
+    }
+  }
+}

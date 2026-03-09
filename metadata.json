@@ -1,0 +1,7 @@
+{
+  "name": "BRP Manager",
+  "description": "تطبيق إداري احترافي لإدارة فرقة البحث والوقاية، تنظيم الراحة الأسبوعية، وتتبع المهام الشهرية.",
+  "requestFramePermissions": [
+    "notifications"
+  ]
+}

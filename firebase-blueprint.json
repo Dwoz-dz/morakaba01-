@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Employee or Admin profile",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "firstName": { "type": "string" },
+        "lastName": { "type": "string" },
+        "rank": { "type": "string" },
+        "group": { 
+          "type": "string",
+          "enum": ["خليل 21", "خليل 29", "فرقة البحث والوقاية"]
+        },
+        "phone": { "type": "string" },
+        "role": { 
+          "type": "string",
+          "enum": ["admin", "member"]
+        },
+        "status": { 
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "role", "status"]
+    },
+    "WeeklyRest": {
+      "title": "Weekly Rest",
+      "description": "Weekly rest assignment for an employee",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string" },
+        "weekStart": { "type": "string", "format": "date" },
+        "restDay": { 
+          "type": "string",
+          "enum": ["Friday", "Saturday"]
+        },
+        "assignedBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "weekStart", "restDay"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System notification sent by admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "targetType": { 
+          "type": "string",
+          "enum": ["all", "group", "individual"]
+        },
+        "targetValue": { "type": "string" },
+        "senderId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "message", "targetType", "senderId"]
+    },
+    "NotificationRead": {
+      "title": "Notification Read Status",
+      "description": "Tracks who read which notification",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string" },
+        "userId": { "type": "string" },
+        "readAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["notificationId", "userId", "readAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Monthly tasks like weapon check or fuel voucher",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string" },
+        "type": { 
+          "type": "string",
+          "enum": ["weapon_check", "fuel_voucher"]
+        },
+        "status": { 
+          "type": "string",
+          "enum": ["pending", "completed"]
+        },
+        "dueDate": { "type": "string", "format": "date" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["employeeId", "type", "status", "dueDate"]
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "description": "Audit log for system actions",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string" },
+        "userId": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["action", "userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/weekly_rest/{restId}": {
+      "schema": "WeeklyRest",
+      "description": "Weekly rest assignments"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Sent notifications"
+    },
+    "/notification_reads/{readId}": {
+      "schema": "NotificationRead",
+      "description": "Read receipts"
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Monthly tasks"
+    },
+    "/activity_logs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "System logs"
+    }
+  }
+}
